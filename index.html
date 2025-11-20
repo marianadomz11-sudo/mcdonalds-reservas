@@ -1,0 +1,1208 @@
+<!DOCTYPE ahtml>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>McDonald's Cumpleaños - Reservación</title>
+<style>
+  :root{
+    --mcd-red:#c00d0d; /* Un rojo vibrante */
+    --mcd-yellow:#ffc72c; /* El amarillo de McDonald's */
+    --dark:#222;
+    --muted:#666;
+    --card-bg:#fff;
+    --radius:12px;
+    font-family: 'Inter', system-ui, Arial, sans-serif;
+  }
+  body{margin:0;background:#f4f4f6;color:var(--dark);-webkit-font-smoothing:antialiased}
+  header{background:var(--mcd-red);padding:18px 20px;box-shadow:0 2px 6px rgba(0,0,0,.06);display:flex;align-items:center;justify-content:space-between}
+  header h1{margin:0;font-size:24px;color:var(--mcd-yellow);font-weight:900;}
+  .logo-text{display:inline-block; transform:scaleX(0.85); letter-spacing: -2px;}
+  .container{max-width:900px;margin:22px auto;padding:0 16px; min-height: calc(100vh - 120px);}
+  .card{background:var(--card-bg);padding:24px;border-radius:var(--radius);box-shadow:0 6px 18px rgba(8,10,20,0.04)}
+  .menu-list, .cake-list, .location-list{display:grid;gap:16px;}
+  .menu-item, .cake-item{display:grid; grid-template-columns: 80px 1fr auto; align-items:center;padding:12px;border-radius:10px;border:2px solid #eee; transition: all 0.2s;}
+  .menu-item:hover, .cake-item:hover{border-color: var(--mcd-yellow); box-shadow: 0 4px 8px rgba(0,0,0,0.08);}
+  .menu-info, .cake-info{display:flex; flex-direction: column; gap: 4px; padding-left: 12px;}
+  .menu-item img, .cake-item img{width:80px;height:80px;border-radius:8px;object-fit:cover; border: 1px solid #ddd;}
+  label.small{display:block;font-size:13px;color:var(--muted);font-weight:500;}
+  input[type="number"]{width:72px;padding:8px;border-radius:8px;border:1px solid #ddd; text-align: center; font-size: 16px;}
+  .form-row{display:flex;gap:16px;margin-top:10px}
+  input[type="text"],input[type="email"],input[type="date"],select{width:100%;padding:10px;border-radius:8px;border:1px solid #ddd; font-size: 16px;}
+  button, .btn-primary{background:var(--mcd-yellow);border:none;padding:12px 18px;border-radius:10px;font-weight:600;cursor:pointer; color: var(--dark); font-size: 16px; transition: background 0.2s;}
+  button:hover, .btn-primary:hover{background: #ffdb79;}
+  button.ghost{background:transparent;border:1px solid #ddd;color:var(--dark);font-weight:600; padding: 10px 14px; font-size: 14px;}
+  .btn-next, .btn-back{width: 150px;}
+  .summary{display:flex;flex-direction:column;gap:8px; border-left: 3px solid var(--mcd-yellow); padding-left: 15px;}
+  .total{font-size:24px;font-weight:700; color: var(--mcd-red);}
+  .small-muted{font-size:14px;color:var(--muted)}
+  footer{max-width:1100px;margin:18px auto;padding:8px 16px;color:var(--muted);font-size:13px}
+  .admin-link{background:transparent;border:none;color:var(--muted);cursor:pointer}
+  
+  /* Location specific styles */
+  .location-item{padding: 15px; border: 1px solid #ddd; border-radius: 10px; cursor: pointer; transition: all 0.2s; position: relative;}
+  .location-item:hover{border-color: var(--mcd-red); background: #fff8f8;}
+  .location-item.selected{border: 3px solid var(--mcd-red); background: #fff8f8;}
+  .location-info strong{font-size: 16px; display: block;}
+  .location-info small{font-size: 13px; color: var(--muted);}
+
+  /* Utility for sections */
+  .hidden{display:none;}
+  .text-center{text-align:center;}
+  .flex-row-end{display:flex; justify-content: flex-end; gap: 10px; margin-top: 20px;}
+  .flex-row-start{display:flex; justify-content: flex-start; gap: 10px; margin-top: 20px;}
+
+  /* Initial Page Style */
+  #initial-page{
+    background: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('https://images.unsplash.com/photo-1543277871-698d41e21b77?auto=format&fit=crop&w=1200&q=80') center center no-repeat;
+    background-size: cover;
+    color: white;
+    padding: 60px 20px;
+    border-radius: var(--radius);
+    text-align: center;
+  }
+  #initial-page h2{font-size: 36px; margin-bottom: 10px; color: var(--mcd-yellow);}
+  #initial-page p{font-size: 18px; margin-bottom: 30px;}
+
+  /* Cake Selection */
+  .cake-item.selected{border: 3px solid var(--mcd-red); background: #fff8f8;}
+  /* Corrección: Aumentar el tamaño de la imagen para que se vea mejor */
+  .cake-item-img{width: 100%; height: 180px; object-fit: cover; border-radius: 6px; margin-bottom: 10px;}
+  .cake-item{grid-template-columns: 1fr; text-align: center; padding: 20px;}
+  .cake-info{padding: 0;}
+  
+  /* Nuevo estilo para horario ocupado */
+  #hora option.unavailable {
+    background-color: #fce8e6;
+    color: var(--mcd-red);
+    font-style: italic;
+  }
+
+
+  /* Summary details */
+  .summary-details div{padding: 8px 0; border-bottom: 1px dashed #eee;}
+  .summary-details strong{display: block; font-size: 15px;}
+  .summary-details span{font-size: 13px; color: var(--muted);}
+
+  /* Modal */
+  .modal-back{position:fixed;inset:0;background:rgba(0,0,0,0.65);display:none;align-items:center;justify-content:center;z-index:50}
+  .modal{background:#fff;padding:24px;border-radius:12px;max-width:650px;width:92%;}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:10px;border-bottom:1px solid #f0f0f0;text-align:left;font-size:14px}
+  .pill{padding:6px 8px;border-radius:999px;font-weight:600;font-size:12px}
+  .paid{background:#dff5e0;color:#13642e}
+  .pending{background:#fff3cd;color:#7a4f00}
+  .muted-btn{background:#f0f0f0;border:1px solid #e6e6e6;padding:8px;border-radius:8px;font-size:13px;}
+  .top-row{display:flex;gap:8px;align-items:center}
+</style>
+</head>
+<body>
+
+<header>
+  <h1><span class="logo-text">McDonald's</span> — Reservaciones</h1>
+  <div class="top-row">
+    <button id="open-admin" class="ghost">Panel Admin</button>
+  </div>
+</header>
+
+<main class="container">
+  
+  <section class="card" id="page-initial">
+    <div id="initial-page">
+      <h2>¡Celebra tu Cumpleaños en McDonald's!</h2>
+      <p>Un espacio especial decorado, regalos y pastel incluidos para una fiesta inolvidable.</p>
+      <button class="btn-primary" id="start-reservation-btn">Comenzar Reserva</button>
+    </div>
+  </section>
+
+  <section class="card hidden" id="page-location">
+    <h2>📍 1. Selecciona tu McDonald's</h2>
+    <p class="small-muted">Elige el restaurante donde deseas realizar tu celebración.</p>
+    
+    <div class="form-row">
+      <input type="text" id="location-search" placeholder="Buscar dirección o restaurante..." onkeyup="filterLocations()" style="flex:1;">
+    </div>
+
+    <div class="location-list" id="locationList" style="margin-top: 15px;">
+      </div>
+    
+    <div class="flex-row-end">
+      <button class="btn-primary btn-next" id="location-next" disabled onclick="showPage('page-menu')">Siguiente</button>
+    </div>
+  </section>
+
+  <section class="card hidden" id="page-menu">
+    <h2>🍟 2. Elige tu Menú de Fiesta</h2>
+    <p class="small-muted">Selecciona la cantidad de cada menú que deseas reservar. (Mínimo 1 para continuar)</p>
+
+    <div class="menu-list" id="menuList">
+      </div>
+
+    <div class="flex-row-end">
+      <button class="ghost btn-back" onclick="showPage('page-location')">Anterior</button> 
+      <button class="btn-primary btn-next" id="menu-next" disabled onclick="showPage('page-cake')">Siguiente</button>
+    </div>
+  </section>
+
+  <section class="card hidden" id="page-cake">
+    <h2>🎂 3. Elige tu Pastel</h2>
+    <p class="small-muted">Selecciona el sabor del pastel que estará incluido en tu reserva.</p>
+
+    <div class="cake-list" id="cakeList" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+      </div>
+
+    <div class="flex-row-end">
+      <button class="ghost btn-back" onclick="showPage('page-menu')">Anterior</button>
+      <button class="btn-primary btn-next" id="cake-next" disabled onclick="showPage('page-details')">Continuar</button>
+    </div>
+  </section>
+
+
+  <section class="card hidden" id="page-details">
+    <h2>📅 4. Detalles de Reserva y Contacto</h2>
+
+    <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
+        <div>
+          <label class="small">Fecha</label>
+          <input type="date" id="fecha" onchange="updateAvailableTimeSlots()" /> 
+        </div>
+        <div>
+          <label class="small">Horario (Duración 2 horas)</label>
+          <select id="hora" onchange="validateDateTime()">
+            <option value="">-- Elige horario --</option>
+            </select>
+        </div>
+        <div>
+          <label class="small">Número de invitados (Personas)</label>
+          <input type="number" id="personas" min="1" value="10" />
+        </div>
+    </div>
+    
+    <h3 style="margin-top: 25px; margin-bottom: 15px;">Datos del Responsable</h3>
+    <div>
+      <label class="small">Nombre completo (Madre/Padre o Tutor)</label>
+      <input type="text" id="nombre" placeholder="Ej. Juan Alberto Almanza Rodríguez" />
+      <div class="form-row" style="margin-top:8px">
+        <div style="flex:1">
+          <label class="small">Correo</label>
+          <input type="email" id="correo" placeholder="ejemplo@correo.com" />
+        </div>
+        <div style="width:180px">
+          <label class="small">Teléfono de Contacto</label>
+          <input type="text" id="telefono" placeholder="44 2442 7285" />
+        </div>
+      </div>
+
+      <div class="form-row" style="margin-top:8px">
+        <div style="flex:1">
+          <label class="small">Comentarios (opcional)</label>
+          <input type="text" id="comentarios" placeholder="Ej. Alergia a nueces" />
+        </div>
+      </div>
+    </div>
+    
+    <div class="flex-row-end">
+      <button class="ghost btn-back" onclick="showPage('page-cake')">Anterior</button>
+      <button class="btn-primary btn-next" id="details-next" onclick="saveDetailsAndContinue()">Continuar</button> 
+    </div>
+  </section>
+
+  <section class="card hidden" id="page-summary">
+    <h2>💳 5. Resumen de Reserva y Pago</h2>
+    <div style="display: grid; grid-template-columns: 1fr 300px; gap: 30px;">
+        <div>
+            <h3 style="border-bottom: 1px solid #eee; padding-bottom: 10px;">Detalles de la Orden</h3>
+            <div id="itemsSummary" style="min-height:80px">Cargando...</div>
+            
+            <h3 style="margin-top: 20px; border-bottom: 1px solid #eee; padding-bottom: 10px;">Tu Reserva</h3>
+            <div class="summary-details">
+                <div><strong>Restaurante:</strong> <span id="summary-location"></span></div>
+                <div><strong>Fecha y Hora:</strong> <span id="summary-datetime"></span></div>
+                <div><strong>Nombre:</strong> <span id="summary-name"></span></div>
+                <div><strong>Invitados:</strong> <span id="summary-people"></span></div>
+                <div><strong>Pastel:</strong> <span id="summary-cake"></span></div>
+            </div>
+        </div>
+
+        <aside class="summary">
+            <h3>Total a Pagar</h3>
+            <div class="total" id="precioTotal">Total: $0.00</div>
+            <div class="small-muted">Monto total de tu reserva (Pago simulado)</div>
+            
+            <div style="margin-top:12px;display:flex;flex-direction: column; gap: 10px;">
+              <button id="pagarBtn" class="btn-primary">Pagar (Simulado)</button>
+              <button id="guardarBtn" class="ghost">Guardar reserva (Sin Pago)</button>
+            </div>
+
+            <p class="small-muted" style="margin-top: 15px;">* Puedes cancelar sin cargos con tres días de anticipación.</p>
+        </aside>
+    </div>
+    
+    <div class="flex-row-start">
+      <button class="ghost btn-back" onclick="showPage('page-details')">Modificar Detalles</button>
+    </div>
+  </section>
+
+  <section class="card hidden" id="page-confirmation">
+    <h2>🎉 ¡RESERVA REALIZADA CON ÉXITO!</h2>
+    <img src="https://em-content.zobj.net/source/apple/354/partying-face_1f973.png" alt="Emoji de fiesta" style="width: 80px; margin: 15px 0;">
+    <p style="font-size: 18px;">Tu reserva ha sido confirmada en <strong id="conf-location"></strong> para el <strong id="conf-datetime"></strong>.</p>
+    <p class="small-muted">Se ha generado y descargado un ticket de confirmación con los detalles de la reserva. ¡Gracias!</p>
+    <div style="margin-top: 30px;">
+      <button class="btn-primary" onclick="showPage('page-initial')">Hacer otra reserva</button>
+    </div>
+  </section>
+  
+</main>
+
+<div id="modal" class="modal-back">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div id="modalContent">
+      </div>
+  </div>
+</div>
+
+
+<script>
+/* -------------------------------
+   Datos de ejemplo y Configuración (URLs CORREGIDAS)
+   ------------------------------- */
+const MENUS = [
+  { id:'menu1', name:"Fiesta McFeliz", desc:"Mini hamburguesa o McNuggets (4 piezas), Papas chicas, Jugo o leche, Cono o mini sundae, Cajita Feliz con juguete.", price:180, 
+    // Imagen 1: Papas, ketchup y ambiente fast food
+    img:"https://images.pexels.com/photos/70497/pexels-photo-70497.jpeg?auto=compress&cs=tinysrgb&w=400&h=400&dpr=1" 
+  },
+  { id:'menu2', name:"Celebración McFamily", desc:"Big Mac, McChicken o Filet-O-Fish, Papas medianas, Bebida a elección, Mini pay de manzana. Opción de Cajita Feliz para niños.", price:240, 
+    // Imagen 2: Combo clásico de hamburguesa, papas y bebida
+    img:"https://images.pexels.com/photos/1633578/pexels-photo-1633578.jpeg?auto=compress&cs=tinysrgb&w=400&h=400&dpr=1" 
+  },
+  { id:'menu3', name:"McParty Deluxe", desc:"Doble Cuarto de Libra o McCrispy, Papas grandes o papas con queso, McFlurry, Bebida grande a elegir.", price:320, 
+    // Imagen 3: Hamburguesa grande/deluxe
+    img:"https://images.pexels.com/photos/236873/pexels-photo-236873.jpeg?auto=compress&cs=tinysrgb&w=400&h=400&dpr=1" 
+  }
+];
+
+const CAKES = [
+  { id:'cake1', name:"Vainilla Clásico", desc:"Suave bizcocho de vainilla, cubierto con un betún cremoso blanco. Decoración sencilla, ideal para niños.", price:350, 
+    // Pastel 1: Vainilla claro con glaseado (Fuente: Wikimedia Commons)
+    img:"https://plus.unsplash.com/premium_photo-1663839331055-d0c9bcb2929f?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8cGFzdGVsJTIwZGUlMjB2YWluaWxsYXxlbnwwfHwwfHx8MA%3D%3D" 
+  },
+  { id:'cake2', name:"Choco-Deluxe", desc:"Capas ricas de pan de chocolate, rellenas de ganache y cubiertas con betún oscuro. El sabor favorito de los adultos.", price:450, 
+    // Pastel 2: Chocolate oscuro y cremoso (Fuente: Wikimedia Commons)
+    img:"https://images.unsplash.com/photo-1586985289906-406988974504?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Nnx8cGFzdGVsJTIwZGUlMjBjaG9jb2xhdGV8ZW58MHx8MHx8fDA%3D" 
+  }
+];
+
+const LOCATIONS = [
+  { id:'loc1', name:"McDonald's Antea", address:"Carretera Querétaro - San Luis Potosí #2401, Ejido El Salitre, Santiago de Querétaro, Qro." },
+  { id:'loc2', name:"McDonald's Plaza del Parque", address:"Blvd. Bernardo Quintana No. 4105, Plaza del Parque, Santiago de Querétaro, Qro." },
+  { id:'loc3', name:"McDonald's Plaza Esfera", address:"Blvd. de las Américas 76597, Col. La Granja, Santiago de Querétaro, Qro." },
+  { id:'loc4', name:"McDonald's Juriquilla", address:"Av. de las Ciencias 201, Col. Juriquilla, Santiago de Querétaro, Qro." }
+];
+
+const TIME_SLOTS = [
+  "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00", "20:00"
+];
+
+// 🔑 CONTRASEÑAS POR UBICACIÓN PARA EL ACCESO ADMIN
+const ADMIN_PASSWORDS = {
+    'loc1': 'antea123', // McDonald's Antea
+    'loc2': 'parque123', // McDonald's Plaza del Parque
+    'loc3': 'esfera123', // McDonald's Plaza Esfera
+    'loc4': 'juri123' // McDonald's Juriquilla
+};
+
+/* Global State (Reserva) */
+let RESERVA_STATE = {
+  selectedLocation: null,
+  selectedMenus: [],
+  selectedCake: null,
+  fecha: '',
+  hora: '',
+  nombre: '',
+  correo: '',
+  telefono: '',
+  personas: 10,
+  comentarios: '',
+  total: 0
+};
+
+/* LocalStorage key */
+const LS_KEY = 'reservas_mc';
+
+/* Variable global para la lista de reservas existentes */
+let EXISTING_RESERVATIONS = [];
+
+/* -------------------------------
+   Page Navigation Logic (MODIFICADO PARA SOPORTAR FLECHAS)
+   ------------------------------- */
+const PAGES = ['page-initial', 'page-location', 'page-menu', 'page-cake', 'page-details', 'page-summary', 'page-confirmation'];
+const mainContainer = document.querySelector('main.container');
+let currentPageIndex = 0; // Seguimiento de la página actual para navegación con Enter
+
+/**
+ * Función que solo se encarga de mostrar/ocultar la sección de la página y
+ * ejecutar acciones específicas de esa página (sin tocar el historial del navegador).
+ */
+function renderPage(pageId){
+  PAGES.forEach((id, index) => {
+    const page = document.getElementById(id);
+    if(page) {
+      page.classList.toggle('hidden', id !== pageId);
+      if (id === pageId) {
+        currentPageIndex = index;
+      }
+    }
+  });
+  
+  // Specific actions for pages
+  if(pageId === 'page-menu') checkMenuTotal();
+  if(pageId === 'page-summary') updateSummary();
+  if(pageId === 'page-details') {
+    setInitialDetails();
+    updateAvailableTimeSlots(); // Refrescar los horarios al entrar en la página de detalles
+  }
+
+  // Scroll to top
+  mainContainer.scrollTop = 0;
+}
+
+
+/**
+ * Función principal para navegar entre páginas, manejando el historial.
+ * @param {string} pageId - El ID de la sección a mostrar (ej. 'page-location').
+ * @param {string} [direction='push'] - 'push' para navegación normal, 'pop' para back/forward, 'replace' para carga inicial.
+ */
+function showPage(pageId, direction = 'push'){
+  
+  // 1. Mostrar la página
+  renderPage(pageId);
+
+  // 2. Actualizar el Historial del Navegador (solo si no viene de un popstate)
+  if (direction !== 'pop') {
+    const state = { pageId: pageId };
+    // Usar una URL amigable en el hash para que las flechas tengan dónde anclarse
+    const hash = '#' + pageId.replace('page-', ''); 
+    
+    // Usar replaceState para la carga inicial o si queremos evitar que el historial crezca demasiado
+    if (direction === 'replace' || pageId === 'page-initial') {
+        history.replaceState(state, '', hash);
+    } else {
+        // Usar pushState para añadir una nueva entrada al historial
+        history.pushState(state, '', hash);
+    }
+  }
+}
+
+/**
+ * Maneja el evento popstate (flechas de retroceso/avance del navegador).
+ */
+function handlePopState(e) {
+    if (e.state && e.state.pageId) {
+        // El estado del historial contiene el ID de la página
+        renderPage(e.state.pageId); // Solo renderizamos, NO hacemos pushState
+    } else if (window.location.hash) {
+        // Fallback si el estado es nulo pero hay un hash en la URL
+        const pageId = 'page-' + window.location.hash.substring(1);
+        if (PAGES.includes(pageId)) {
+            renderPage(pageId);
+        } else {
+            renderPage('page-initial');
+        }
+    } else {
+        // Volver a la página inicial si no hay estado ni hash
+        renderPage('page-initial');
+    }
+}
+
+
+/* -------------------------------
+   Initialization / Render
+   ------------------------------- */
+
+// Inicializa el estado de las reservas al cargar
+function loadExistingReservations() {
+    EXISTING_RESERVATIONS = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+}
+
+// Render Locations
+const locationList = document.getElementById('locationList');
+function renderLocations(filterText = ''){
+  locationList.innerHTML = '';
+  const filtered = LOCATIONS.filter(l => 
+    l.name.toLowerCase().includes(filterText.toLowerCase()) || 
+    l.address.toLowerCase().includes(filterText.toLowerCase())
+  );
+  
+  if (filtered.length === 0) {
+    locationList.innerHTML = '<p class="small-muted text-center">No se encontraron ubicaciones.</p>';
+    document.getElementById('location-next').disabled = true;
+    return;
+  }
+  
+  filtered.forEach(loc => {
+    const div = document.createElement('div');
+    div.className = 'location-item';
+    if(RESERVA_STATE.selectedLocation && RESERVA_STATE.selectedLocation.id === loc.id) {
+      div.classList.add('selected');
+      document.getElementById('location-next').disabled = false;
+    }
+    div.dataset.id = loc.id;
+    div.innerHTML = `
+      <div class="location-info">
+        <strong>${loc.name}</strong>
+        <small>${loc.address}</small>
+      </div>
+    `;
+    div.addEventListener('click', ()=>{ 
+        selectLocation(loc); 
+        // Si el usuario ya había seleccionado fecha/hora, forzar la re-validación de disponibilidad
+        if (RESERVA_STATE.fecha && RESERVA_STATE.hora) {
+            updateAvailableTimeSlots();
+            validateDateTime();
+        }
+    });
+    locationList.appendChild(div);
+  });
+}
+
+function selectLocation(loc){
+  RESERVA_STATE.selectedLocation = loc;
+  document.querySelectorAll('.location-item').forEach(el => {
+    el.classList.toggle('selected', el.dataset.id === loc.id);
+  });
+  document.getElementById('location-next').disabled = false;
+}
+
+function filterLocations(){
+  const search = document.getElementById('location-search').value;
+  renderLocations(search);
+}
+
+// Render Menus
+const menuList = document.getElementById('menuList');
+function renderMenus(){
+  menuList.innerHTML = MENUS.map(it => {
+    const qty = RESERVA_STATE.selectedMenus.find(m => m.id === it.id)?.qty || 0;
+    return `
+      <div class="menu-item">
+        <img src="${it.img}" alt="${it.name}">
+        <div class="menu-info">
+          <div style="font-weight:700">${it.name}</div>
+          <div class="small-muted" style="font-size:13px">${it.desc}</div>
+          <div style="font-weight: bold; color: var(--mcd-red);">$${it.price.toFixed(2)}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+          <label class="small">Cantidad</label>
+          <input type="number" min="0" value="${qty}" data-id="${it.id}" class="qty-input" />
+        </div>
+      </div>
+    `;
+  }).join('');
+  
+  document.querySelectorAll('.qty-input').forEach(i => i.addEventListener('input', handleMenuChange));
+}
+
+function handleMenuChange(e){
+  const input = e.target;
+  let q = parseInt(input.value) || 0;
+  if(q < 0) q = 0;
+  input.value = q;
+  
+  const id = input.dataset.id;
+  const menu = MENUS.find(x => x.id === id);
+  if(!menu) return;
+  
+  RESERVA_STATE.selectedMenus = RESERVA_STATE.selectedMenus.filter(m => m.id !== id);
+  if(q > 0) {
+    RESERVA_STATE.selectedMenus.push({...menu, qty: q, subtotal: q * menu.price});
+  }
+  
+  checkMenuTotal();
+}
+
+function checkMenuTotal(){
+  const totalQty = RESERVA_STATE.selectedMenus.reduce((sum, m) => sum + m.qty, 0);
+  document.getElementById('menu-next').disabled = totalQty === 0;
+}
+
+
+// Render Cakes
+const cakeList = document.getElementById('cakeList');
+function renderCakes(){
+  cakeList.innerHTML = CAKES.map(it => {
+    const isSelected = RESERVA_STATE.selectedCake && RESERVA_STATE.selectedCake.id === it.id;
+    return `
+      <div class="cake-item ${isSelected ? 'selected' : ''}" data-id="${it.id}">
+        <img class="cake-item-img" src="${it.img}" alt="${it.name}">
+        <div class="cake-info">
+          <div style="font-weight:700; font-size: 18px;">${it.name}</div>
+          <div class="small-muted" style="font-size:13px">${it.desc}</div>
+          <div style="font-weight: bold; color: var(--mcd-red); margin-top: 5px;">$${it.price.toFixed(2)} (Adicional)</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+  
+  document.querySelectorAll('.cake-item').forEach(div => div.addEventListener('click', handleCakeSelection));
+  checkCakeSelection();
+}
+
+function handleCakeSelection(e){
+  const item = e.currentTarget;
+  const id = item.dataset.id;
+  const cake = CAKES.find(x => x.id === id);
+  
+  RESERVA_STATE.selectedCake = cake;
+  
+  document.querySelectorAll('.cake-item').forEach(el => el.classList.remove('selected'));
+  item.classList.add('selected');
+  checkCakeSelection();
+}
+
+function checkCakeSelection(){
+  document.getElementById('cake-next').disabled = RESERVA_STATE.selectedCake === null;
+}
+
+
+// **NUEVA FUNCIÓN** - Actualiza los slots de hora disponibles
+function updateAvailableTimeSlots() {
+    const horaSelect = document.getElementById('hora');
+    const selectedDate = document.getElementById('fecha').value;
+    
+    // Si no hay ubicación o fecha, salimos
+    if (!RESERVA_STATE.selectedLocation || !selectedDate) {
+        // Limpiamos o mostramos el mensaje predeterminado si falta info
+        horaSelect.innerHTML = '<option value="">-- Elige horario --</option>';
+        validateDateTime(); // Para deshabilitar el botón si falta la fecha/hora
+        return; 
+    }
+    
+    // Recopilar horarios ocupados para la ubicación y fecha seleccionadas
+    const occupiedSlots = EXISTING_RESERVATIONS
+        .filter(r => 
+            r.selectedLocation && 
+            r.selectedLocation.id === RESERVA_STATE.selectedLocation.id &&
+            r.fecha === selectedDate
+        )
+        .map(r => r.hora);
+        
+    horaSelect.innerHTML = '<option value="">-- Elige horario --</option>'; // Reset
+    
+    TIME_SLOTS.forEach(time => {
+        const option = document.createElement('option');
+        option.value = time;
+        
+        if (occupiedSlots.includes(time)) {
+            option.textContent = `${time} (OCUPADO)`;
+            option.disabled = true;
+            option.classList.add('unavailable');
+            // Si el horario seleccionado era el que ahora está ocupado, lo deseleccionamos
+            if (RESERVA_STATE.hora === time) {
+                RESERVA_STATE.hora = '';
+            }
+        } else {
+            option.textContent = time;
+        }
+        
+        if (RESERVA_STATE.hora === time) {
+            option.selected = true;
+        }
+
+        horaSelect.appendChild(option);
+    });
+    
+    validateDateTime();
+}
+
+// **NUEVA FUNCIÓN** - Guarda los detalles y valida antes de pasar al resumen
+function saveDetailsAndContinue() {
+    // 1. Forzar la actualización del estado desde los inputs por si acaso
+    RESERVA_STATE.fecha = document.getElementById('fecha').value;
+    RESERVA_STATE.hora = document.getElementById('hora').value;
+    RESERVA_STATE.nombre = document.getElementById('nombre').value;
+    RESERVA_STATE.correo = document.getElementById('correo').value;
+    RESERVA_STATE.telefono = document.getElementById('telefono').value;
+    RESERVA_STATE.personas = parseInt(document.getElementById('personas').value) || 10;
+    RESERVA_STATE.comentarios = document.getElementById('comentarios').value;
+    
+    const val = validarReserva({skipDuplicateCheck: true}); // Saltamos el chequeo duplicado aquí ya que la validación visual ya se hizo.
+    
+    if(!val.ok) {
+        alert('Error de validación: ' + val.msg);
+        return;
+    }
+    
+    showPage('page-summary');
+}
+
+
+// **NUEVA FUNCIÓN** - Valida que se haya seleccionado fecha y hora.
+function validateDateTime() {
+    const fecha = document.getElementById('fecha').value;
+    const hora = document.getElementById('hora').value;
+    const nextButton = document.getElementById('details-next');
+
+    // Deshabilitar si falta fecha, hora, o si la hora seleccionada está deshabilitada (lo cual no debería pasar con el onchange, pero es una capa extra)
+    const isHoraDisabled = document.getElementById('hora').options[document.getElementById('hora').selectedIndex]?.disabled;
+    
+    if (fecha && hora && !isHoraDisabled) {
+        nextButton.disabled = false;
+        // Actualizar RESERVA_STATE para el resumen/validarReserva
+        RESERVA_STATE.fecha = fecha;
+        RESERVA_STATE.hora = hora;
+    } else {
+        nextButton.disabled = true;
+    }
+}
+
+
+// Initial form details from state (for back button)
+function setInitialDetails() {
+  document.getElementById('fecha').value = RESERVA_STATE.fecha;
+  document.getElementById('hora').value = RESERVA_STATE.hora;
+  document.getElementById('nombre').value = RESERVA_STATE.nombre;
+  document.getElementById('correo').value = RESERVA_STATE.correo;
+  document.getElementById('telefono').value = RESERVA_STATE.telefono;
+  document.getElementById('personas').value = RESERVA_STATE.personas;
+  document.getElementById('comentarios').value = RESERVA_STATE.comentarios;
+  
+  // Agregar un listener genérico de cambio a los campos de texto/número/email
+  // La validación clave de fecha/hora se hace en validateDateTime() y saveDetailsAndContinue()
+  document.getElementById('nombre').addEventListener('input', (e) => RESERVA_STATE.nombre = e.target.value);
+  document.getElementById('correo').addEventListener('input', (e) => RESERVA_STATE.correo = e.target.value);
+  document.getElementById('telefono').addEventListener('input', (e) => RESERVA_STATE.telefono = e.target.value);
+  document.getElementById('personas').addEventListener('input', (e) => RESERVA_STATE.personas = parseInt(e.target.value) || 10);
+  document.getElementById('comentarios').addEventListener('input', (e) => RESERVA_STATE.comentarios = e.target.value);
+  
+  validateDateTime(); // Validar estado inicial de la página
+}
+
+
+/* -------------------------------
+   Summary and Validation
+   ------------------------------- */
+function calculateTotal(){
+  const menuTotal = RESERVA_STATE.selectedMenus.reduce((sum, m) => sum + m.subtotal, 0);
+  const cakePrice = RESERVA_STATE.selectedCake ? RESERVA_STATE.selectedCake.price : 0;
+  RESERVA_STATE.total = menuTotal + cakePrice;
+  return RESERVA_STATE.total;
+}
+
+function updateSummary(){
+  calculateTotal();
+  const itemsSummary = document.getElementById('itemsSummary');
+  const totalEl = document.getElementById('precioTotal');
+  
+  // Items Summary
+  if(RESERVA_STATE.selectedMenus.length===0){
+    itemsSummary.innerHTML = '<div class="small-muted">No hay menús seleccionados.</div>';
+  } else {
+    itemsSummary.innerHTML = RESERVA_STATE.selectedMenus.map(it => `
+      <div style="display:flex;justify-content:space-between;padding:6px 0;">
+        <div><strong>${it.qty} × ${it.name}</strong></div>
+        <div style="font-weight: 500;">$${it.subtotal.toFixed(2)}</div>
+      </div>
+    `).join('');
+  }
+  
+  // Cake Summary
+  const cakeName = RESERVA_STATE.selectedCake ? RESERVA_STATE.selectedCake.name : 'No Seleccionado';
+  const cakePrice = RESERVA_STATE.selectedCake ? RESERVA_STATE.selectedCake.price.toFixed(2) : '0.00';
+  
+  itemsSummary.innerHTML += `
+    <div style="display:flex;justify-content:space-between;padding:6px 0; border-top: 1px dashed #eee; margin-top: 10px; padding-top: 10px;">
+      <div><strong>Pastel: ${cakeName}</strong></div>
+      <div style="font-weight: 500;">$${cakePrice}</div>
+    </div>
+  `;
+  
+  // Total
+  totalEl.textContent = 'Total: $' + RESERVA_STATE.total.toFixed(2);
+
+  // Reservation Details
+  document.getElementById('summary-location').textContent = RESERVA_STATE.selectedLocation ? RESERVA_STATE.selectedLocation.name : 'N/A';
+  document.getElementById('summary-datetime').textContent = `${RESERVA_STATE.fecha} ${RESERVA_STATE.hora} hrs`;
+  document.getElementById('summary-name').textContent = RESERVA_STATE.nombre;
+  document.getElementById('summary-people').textContent = RESERVA_STATE.personas;
+  document.getElementById('summary-cake').textContent = cakeName;
+}
+
+// FUNCION DE VALIDACIÓN DE DUPLICADOS
+function validarReserva({skipDuplicateCheck = false} = {}){
+  // 1. Validaciones básicas de campos
+  if(!RESERVA_STATE.selectedLocation) return {ok:false, msg:'Debes seleccionar una ubicación.'};
+  if(RESERVA_STATE.selectedMenus.length===0) return {ok:false, msg:'Selecciona al menos un menú.'};
+  if(!RESERVA_STATE.selectedCake) return {ok:false, msg:'Selecciona un pastel.'};
+  if(!RESERVA_STATE.fecha) return {ok:false, msg:'Selecciona una fecha.'};
+  if(!RESERVA_STATE.hora) return {ok:false, msg:'Selecciona un horario.'};
+  if(!RESERVA_STATE.nombre.trim()) return {ok:false, msg:'Ingresa el nombre del responsable.'};
+  if(!RESERVA_STATE.correo.trim() || !/^\S+@\S+\.\S+$/.test(RESERVA_STATE.correo)) return {ok:false, msg:'Ingresa un correo válido.'};
+  if(!RESERVA_STATE.telefono.trim()) return {ok:false, msg:'Ingresa un teléfono de contacto.'};
+  
+  // 2. Comprobación de reservas duplicadas (Fecha, Hora, Ubicación)
+  if(!skipDuplicateCheck) {
+      const isDuplicate = EXISTING_RESERVATIONS.some(r => {
+          // Compara el ID del restaurante, la fecha y la hora
+          return r.selectedLocation && 
+                 r.selectedLocation.id === RESERVA_STATE.selectedLocation.id &&
+                 r.fecha === RESERVA_STATE.fecha &&
+                 r.hora === RESERVA_STATE.hora;
+      });
+
+      if(isDuplicate){
+          return {ok:false, msg:'¡Lo sentimos! Ya existe una reserva confirmada para este restaurante, fecha y horario. Por favor, selecciona otro slot.'};
+      }
+  }
+  
+  RESERVA_STATE.personas = parseInt(document.getElementById('personas').value) || 10;
+  RESERVA_STATE.total = calculateTotal();
+
+  return {ok:true};
+}
+
+
+/* -------------------------------
+   Ticket Generation
+   ------------------------------- */
+function generateReservationTicket(reserva){
+  const separator = '=====================================\n';
+  const location = reserva.selectedLocation.name;
+  
+  let ticketContent = '';
+  ticketContent += separator;
+  ticketContent += ` TICKET DE RESERVACIÓN MCDONALD'S\n`;
+  ticketContent += separator;
+  ticketContent += ` ID de Reserva: ${reserva.id.split('_')[1]}\n`;
+  ticketContent += ` Fecha de Creación: ${new Date(reserva.createdAt).toLocaleString()}\n`;
+  ticketContent += separator;
+  ticketContent += ` RESTAURANTE: ${location}\n`;
+  ticketContent += ` FECHA Y HORA: ${reserva.fecha} a las ${reserva.hora} hrs\n`;
+  ticketContent += ` INVITADOS: ${reserva.personas} personas\n`;
+  ticketContent += separator;
+  ticketContent += ` DETALLES DEL RESPONSABLE\n`;
+  ticketContent += ` Nombre: ${reserva.nombre}\n`;
+  ticketContent += ` Correo: ${reserva.correo}\n`;
+  ticketContent += ` Teléfono: ${reserva.telefono}\n`;
+  ticketContent += separator;
+  ticketContent += ` RESUMEN DE COMPRA\n`;
+  
+  reserva.selectedMenus.forEach(m => {
+      ticketContent += ` ${m.qty} x ${m.name} ......... $${m.subtotal.toFixed(2)}\n`;
+  });
+  
+  const cakeDetail = reserva.selectedCake ? `${reserva.selectedCake.name} (Adicional)` : 'No Seleccionado';
+  const cakePrice = reserva.selectedCake ? reserva.selectedCake.price.toFixed(2) : '0.00';
+  ticketContent += ` Pastel: ${cakeDetail} ....... $${cakePrice}\n`;
+  
+  ticketContent += separator;
+  ticketContent += ` ESTATUS DE PAGO: ${reserva.status.toUpperCase()}\n`;
+  ticketContent += ` TOTAL PAGADO: $${reserva.total.toFixed(2)}\n`;
+  ticketContent += separator;
+  
+  // Trigger download
+  const blob = new Blob([ticketContent], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Ticket_RES_${reserva.id.split('_')[1]}_${reserva.fecha}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+
+/* Save reservation to localStorage */
+function guardarReserva({paid=false}){
+  // Usamos la validación con chequeo duplicado completo aquí, justo antes de guardar
+  const val = validarReserva({skipDuplicateCheck: false}); 
+  if(!val.ok){ alert('Error de validación: ' + val.msg); return null; }
+  
+  const reserva = {
+    id: 'res_' + Date.now(),
+    ...RESERVA_STATE,
+    createdAt: new Date().toISOString(),
+    status: paid ? 'pagada' : 'pendiente'
+  };
+  
+  EXISTING_RESERVATIONS.unshift(reserva); // Agregar a la lista global
+  localStorage.setItem(LS_KEY, JSON.stringify(EXISTING_RESERVATIONS)); // Guardar toda la lista
+
+  // Generar ticket y forzar la descarga
+  generateReservationTicket(reserva);
+  
+  return reserva;
+}
+
+
+/* Button actions */
+const guardarBtn = document.getElementById('guardarBtn');
+const pagarBtn = document.getElementById('pagarBtn');
+
+if (guardarBtn) {
+  guardarBtn.addEventListener('click', ()=>{
+    const r = guardarReserva({paid:false});
+    if(r) {
+      showConfirmation(r);
+    }
+  });
+}
+
+if (pagarBtn) {
+  pagarBtn.addEventListener('click', ()=>{
+    const val = validarReserva({skipDuplicateCheck: false}); // Chequeo final de duplicado
+    if(!val.ok){ alert('Error de validación: ' + val.msg); return; }
+    
+    showModal(`
+      <h3>Simulación de Pago</h3>
+      <p class="small-muted">Estás a punto de pagar: <strong>$${RESERVA_STATE.total.toFixed(2)}</strong></p>
+      <p>Confirma el pago para marcar la reserva como "pagada" y descargar el ticket.</p>
+      <div style="display:flex;gap:8px;margin-top:20px;justify-content:flex-end">
+        <button id="cancelPay" class="ghost">Cancelar</button>
+        <button id="confirmPay" class="btn-primary">Confirmar Pago</button>
+      </div>
+    `);
+    
+    setTimeout(()=>{
+      document.getElementById('cancelPay').addEventListener('click', hideModal);
+      document.getElementById('confirmPay').addEventListener('click', ()=>{
+        const r = guardarReserva({paid:true});
+        hideModal();
+        if(r){
+          showConfirmation(r);
+        }
+      });
+    },50);
+  });
+}
+
+function showConfirmation(reserva){
+    document.getElementById('conf-location').textContent = reserva.selectedLocation.name;
+    document.getElementById('conf-datetime').textContent = `${reserva.fecha} ${reserva.hora} hrs`;
+    // Eliminación de la referencia al correo de confirmación
+    
+    // Reset state for new reservation
+    RESERVA_STATE = {
+        selectedLocation: null,
+        selectedMenus: [],
+        selectedCake: null,
+        fecha: '', hora: '', nombre: '', correo: '', telefono: '', personas: 10, comentarios: '', total: 0
+    };
+    // Re-render UI elements
+    renderLocations();
+    renderMenus();
+    renderCakes();
+    
+    // Usamos 'replace' para que la confirmación no quede en el historial
+    showPage('page-confirmation', 'replace'); 
+    
+}
+
+
+/* -------------------------------
+   Modal Helper (Admin & Payment)
+   ------------------------------- */
+const modal = document.getElementById('modal');
+const modalContent = document.getElementById('modalContent');
+function showModal(html){
+  modalContent.innerHTML = html;
+  modal.style.display = 'flex';
+}
+function hideModal(){
+  modal.style.display = 'none';
+  modalContent.innerHTML = '';
+}
+
+
+/* -------------------------------
+   Admin Panel Logic (Location-Specific & ID Filter)
+   ------------------------------- */
+document.getElementById('open-admin').addEventListener('click', ()=>{
+  showModal(`
+    <h3>Acceso Admin por Restaurante</h3>
+    <p>Ingresa la contraseña para tu ubicación. Solo verás las reservas de esa sucursal.</p>
+    <label class="small">Contraseña de la Ubicación</label>
+    <input type="password" id="adminPass" placeholder="••••••" />
+    <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px">
+      <button id="closeAdmin" class="ghost">Cerrar</button>
+      <button id="loginAdmin" class="btn-primary">Ingresar</button>
+    </div>
+  `);
+  setTimeout(()=>{
+    document.getElementById('closeAdmin').addEventListener('click', hideModal);
+    document.getElementById('loginAdmin').addEventListener('click', handleAdminLogin);
+  },50);
+});
+
+function handleAdminLogin() {
+    const adminPassInput = document.getElementById('adminPass').value;
+    let loggedInLocationId = null;
+
+    // Buscar si la contraseña coincide con alguna ubicación
+    for (const [locId, pass] of Object.entries(ADMIN_PASSWORDS)) {
+        if (adminPassInput === pass) {
+            loggedInLocationId = locId;
+            break;
+        }
+    }
+
+    if (loggedInLocationId) {
+        renderAdminPanel(loggedInLocationId); // Pasar el ID de la ubicación
+    } else {
+        alert('Contraseña incorrecta o no corresponde a ninguna ubicación.');
+    }
+}
+
+// Renderiza el panel y aplica el filtro si se proporciona un searchId
+function renderAdminPanel(locationId, searchId = ''){
+  // Usamos la lista de reservas global, que se actualiza al guardar
+  const allReservas = EXISTING_RESERVATIONS;
+  const locationName = LOCATIONS.find(l => l.id === locationId)?.name || 'N/A';
+
+  // 1. Filtrar primero por ubicación
+  let reservas = allReservas.filter(r => r.selectedLocation && r.selectedLocation.id === locationId);
+  
+  // 2. Filtrar por ID si searchId está presente
+  if (searchId) {
+    // Busca los números del ID después de "res_"
+    reservas = reservas.filter(r => {
+        const idParts = r.id.split('_');
+        const shortId = idParts.length > 1 ? idParts[1] : r.id;
+        return shortId.includes(searchId.trim());
+    });
+  }
+  
+  showModal(`
+    <h3>Panel Admin - ${locationName}</h3>
+    <p class="small-muted">Mostrando ${reservas.length} reservaciones para esta ubicación.</p>
+    
+    <div style="margin-bottom: 15px;">
+        <label class="small">Buscar por ID de Reserva (Ej. ${searchId ? searchId : 'números después de "res_"'})</label>
+        <input type="text" id="adminIdSearch" placeholder="Ingresa ID corto (los números)" value="${searchId}" style="width:100%; padding: 10px; border-radius: 8px; border: 1px solid #ddd;" />
+    </div>
+
+    <div style="max-height:400px;overflow:auto;margin-top:8px">
+      <table>
+        <thead><tr><th>ID</th><th>Cliente</th><th>Fecha / Hora</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead>
+        <tbody id="adminTableBody">
+          ${reservas.length > 0 ? reservas.map(r=>`
+            <tr data-id="${r.id}">
+              <td style="font-size:12px">${r.id.split('_')[1]}</td>
+              <td><strong>${escapeHtml(r.nombre)}</strong><div class="small-muted" style="font-size:12px">${escapeHtml(r.correo)}</div></td>
+              <td>${r.fecha} ${r.hora}</td>
+              <td>$${r.total.toFixed(2)}</td>
+              <td><span class="pill ${r.status==='pagada'?'paid':'pending'}">${r.status}</span></td>
+              <td>
+                <button class="muted-btn viewBtn">Ver</button>
+                <button class="muted-btn markBtn">${r.status==='pagada'?'Pendiente':'Pagada'}</button>
+                <button class="muted-btn delBtn">Eliminar</button>
+              </td>
+            </tr>
+          `).join('') : `<tr><td colspan="6" class="text-center small-muted">No hay reservaciones para este restaurante.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px">
+      <button id="exportCSV" class="ghost">Exportar CSV</button>
+      <button id="closeAdminPanel" class="btn-primary">Cerrar</button>
+    </div>
+  `);
+
+  setTimeout(()=>{
+    document.getElementById('closeAdminPanel').addEventListener('click', hideModal);
+    document.getElementById('exportCSV').addEventListener('click', () => exportCSV(locationId, locationName)); 
+    
+    // Lógica para el filtro en tiempo real
+    document.getElementById('adminIdSearch').addEventListener('input', (e) => {
+        // Al escribir, se re-renderiza el panel con el filtro de búsqueda
+        renderAdminPanel(locationId, e.target.value.trim());
+    });
+    
+    document.querySelectorAll('.viewBtn').forEach(b=>{
+      b.addEventListener('click', (e)=>{
+        const id = e.target.closest('tr').dataset.id;
+        viewReserva(id, locationId);
+      });
+    });
+    document.querySelectorAll('.delBtn').forEach(b=>{
+      b.addEventListener('click', (e)=>{
+        const id = e.target.closest('tr').dataset.id;
+        if(confirm('Eliminar reserva ' + id + '?')){ 
+            deleteReserva(id); 
+            renderAdminPanel(locationId); 
+            updateAvailableTimeSlots(); // Refrescar disponibilidad en el front-end
+        }
+      });
+    });
+    document.querySelectorAll('.markBtn').forEach(b=>{
+      b.addEventListener('click', (e)=>{
+        const id = e.target.closest('tr').dataset.id;
+        togglePago(id);
+        renderAdminPanel(locationId);
+      });
+    });
+  },50);
+}
+
+function viewReserva(id, locationId){
+  const r = EXISTING_RESERVATIONS.find(x=>x.id===id);
+  if(!r) return alert('No encontrada');
+  
+  const itemsList = r.selectedMenus.map(it=>`<li>${it.qty} × ${escapeHtml(it.name)} — $${it.subtotal.toFixed(2)}</li>`).join('');
+  const cakeDetail = r.selectedCake ? `Pastel: ${r.selectedCake.name} ($${r.selectedCake.price.toFixed(2)})` : 'Sin pastel';
+
+  showModal(`
+    <h3>Reserva ${r.id.split('_')[1]}</h3>
+    <div style="margin-top:8px">
+      <strong>Restaurante:</strong> ${r.selectedLocation ? escapeHtml(r.selectedLocation.name) : 'N/A'}<br/>
+      <strong>Cliente:</strong> ${escapeHtml(r.nombre)}<br/>
+      <strong>Correo:</strong> ${escapeHtml(r.correo)}<br/>
+      <strong>Teléfono:</strong> ${escapeHtml(r.telefono)}<br/>
+      <strong>Fecha/Hora:</strong> ${r.fecha} ${r.hora}<br/>
+      <strong>Personas:</strong> ${r.personas}<br/>
+      <strong>Estado:</strong> <span class="pill ${r.status==='pagada'?'paid':'pending'}">${r.status}</span>
+      <hr style="margin: 10px 0;"/>
+      <strong>Menús:</strong>
+      <ul>${itemsList}</ul>
+      <strong>Pastel:</strong> ${cakeDetail}
+      <hr style="margin: 10px 0;"/>
+      <strong>Total:</strong> <span style="font-size: 18px; font-weight: bold; color: var(--mcd-red);">$${r.total.toFixed(2)}</span>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px">
+      <button id="backAdmin" class="ghost">Volver al Panel</button>
+    </div>
+  `);
+  // Volver al panel de la ubicación correcta
+  setTimeout(()=>{ document.getElementById('backAdmin').addEventListener('click', () => renderAdminPanel(locationId));},50);
+}
+
+function deleteReserva(id){
+  EXISTING_RESERVATIONS = EXISTING_RESERVATIONS.filter(x=>x.id!==id);
+  localStorage.setItem(LS_KEY, JSON.stringify(EXISTING_RESERVATIONS));
+}
+
+function togglePago(id){
+  const r = EXISTING_RESERVATIONS.find(x=>x.id===id);
+  if(!r) return;
+  r.status = r.status==='pagada' ? 'pendiente' : 'pagada';
+  localStorage.setItem(LS_KEY, JSON.stringify(EXISTING_RESERVATIONS));
+}
+
+function exportCSV(locationId, locationName){
+  // Usamos la lista de reservas global, que se actualiza al guardar
+  const list = EXISTING_RESERVATIONS.filter(r => r.selectedLocation && r.selectedLocation.id === locationId);
+
+  if(list.length===0){ alert('No hay reservas para exportar en esta ubicación.'); return; }
+  
+  const rows = [['id','nombre','correo','telefono','fecha','hora','personas','total','status','restaurante','menus','pastel','createdAt']];
+  list.forEach(r=>{
+    const itemsTxt = r.selectedMenus.map(i=>`${i.qty}x ${i.name}`).join('; ');
+    const cakeTxt = r.selectedCake ? r.selectedCake.name : 'N/A';
+    rows.push([r.id, r.nombre, r.correo, r.telefono, r.fecha, r.hora, r.personas, r.total, r.status, r.selectedLocation.name, itemsTxt, cakeTxt, r.createdAt]);
+  });
+  
+  const csv = rows.map(r=>r.map(cell=>`"${(String(cell)).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); 
+  a.href = url; 
+  a.download = `reservas_${locationName.replace(/\s/g, '_')}_export.csv`; // Nombre del archivo por ubicación
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* Utility to escape html */
+function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+
+/* -------------------------------
+   Start-up and Enter Key Navigation (MODIFICADO PARA SOPORTE DE FLECHAS)
+   ------------------------------- */
+   
+// **NUEVA FUNCIÓN** - Manejar navegación con tecla Enter
+function handleEnterKey(e) {
+    if (e.key === 'Enter') {
+        // Evitar el comportamiento predeterminado (ej. enviar formulario)
+        e.preventDefault(); 
+        
+        const currentPageId = PAGES[currentPageIndex];
+        const currentSection = document.getElementById(currentPageId);
+        
+        if (!currentSection || currentSection.classList.contains('hidden')) return;
+
+        // Intentar hacer clic en el botón 'Siguiente' de la página actual
+        let nextButton = currentSection.querySelector('.btn-next');
+        let startButton = currentSection.querySelector('#start-reservation-btn');
+        let payButton = currentSection.querySelector('#pagarBtn');
+        
+        if (nextButton && !nextButton.disabled) {
+            nextButton.click();
+        } else if (startButton) {
+            startButton.click();
+        } else if (payButton) {
+            payButton.click();
+        }
+    }
+}
+
+(function setup(){
+  // Cargar reservas al inicio
+  loadExistingReservations();
+  
+  // Set min date to today
+  const d = new Date();
+  const iso = d.toISOString().split('T')[0];
+  document.getElementById('fecha').setAttribute('min', iso);
+  
+  // Render initial content
+  renderLocations();
+  renderMenus();
+  renderCakes();
+  
+  // **AÑADIDO PARA LA FUNCIONALIDAD DE FLECHAS**
+  // 1. Agregar listener para las flechas del navegador
+  window.addEventListener('popstate', handlePopState);
+  
+  // 2. Determinar la página inicial basada en el hash de la URL (para que las flechas funcionen desde la carga)
+  const initialHash = window.location.hash;
+  let initialPageId = 'page-initial';
+  if (initialHash) {
+    const pageIdFromHash = 'page-' + initialHash.substring(1);
+    if (PAGES.includes(pageIdFromHash)) {
+      initialPageId = pageIdFromHash;
+    }
+  }
+  showPage(initialPageId, 'replace'); // Usamos 'replace' para no crear un historial extra en la carga inicial
+  // FIN DE CÓDIGO AÑADIDO
+  
+  // Asignar el evento click al botón de inicio
+  document.getElementById('start-reservation-btn').addEventListener('click', () => {
+    showPage('page-location');
+  });
+  
+  // Accessibility: prevent number inputs negative
+  document.querySelectorAll('input[type="number"]').forEach(n=>{
+    n.addEventListener('input', ()=>{ 
+      if(n.value<1) n.value = 1; 
+      // Only menu quantity affects RESERVA_STATE.selectedMenus and total
+      if(n.classList.contains('qty-input')) {
+         handleMenuChange({target: n});
+      }
+    });
+  });
+
+  // Close modal when clicking outside
+  const modal = document.getElementById('modal');
+  if (modal) {
+    modal.addEventListener('click', (e)=>{ if(e.target===modal) hideModal(); });
+  }
+
+  // Close on ESC
+  document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') hideModal(); });
+  
+  // Agregar listener para la tecla Enter
+  document.addEventListener('keydown', handleEnterKey);
+
+})();
+</script>
+</body>
+</html>
