@@ -1057,6 +1057,7 @@ function viewReserva(id, locationId){
       <strong>Cliente:</strong> ${escapeHtml(r.nombre)}<br/>
       <strong>Correo:</strong> ${escapeHtml(r.correo)}<br/>
       <strong>Teléfono:</strong> ${escapeHtml(r.telefono)}<br/>
+      <strong>Comentarios/Alergias:</strong> ${escapeHtml(r.comentarios || 'Ninguno')}<br/>
       <strong>Fecha/Hora:</strong> ${r.fecha} ${r.hora}<br/>
       <strong>Personas:</strong> ${r.personas}<br/>
       <strong>Estado:</strong> <span class="pill ${r.status==='pagada'?'paid':'pending'}">${r.status}</span>
@@ -1206,3 +1207,4 @@ function handleEnterKey(e) {
 </script>
 </body>
 </html>
+
